@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CYBER OVERDRIVE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff007f;
+      --neon-purple: #a855f7;
+      --neon-gold: #ffd000;
+      --dark-bg: #050711;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--dark-bg);
+      font-family: 'Rajdhani', sans-serif;
+      color: #f8fafc;
+    }
+
+    .font-cyber {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Neon ve cam efektleri */
+    .cyber-panel {
+      background: linear-gradient(145deg, rgba(13, 18, 38, 0.88), rgba(6, 9, 22, 0.94));
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 245, 255, 0.25);
+      box-shadow:
+        0 0 25px rgba(0, 245, 255, 0.12),
+        0 0 60px rgba(168, 85, 247, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .cyber-title-glow {
+      text-shadow:
+        0 0 10px rgba(0, 245, 255, 0.8),
+        0 0 28px rgba(0, 245, 255, 0.5),
+        0 0 55px rgba(255, 0, 127, 0.45);
+    }
+
+    .btn-cyber-primary {
+      background: linear-gradient(90deg, #00f5ff 0%, #38bdf8 45%, #d946ef 100%);
+      color: #050711;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      box-shadow:
+        0 0 20px rgba(0, 245, 255, 0.55),
+        0 0 40px rgba(217, 70, 239, 0.35),
+        inset 0 2px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-cyber-primary:hover {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 28px rgba(0, 245, 255, 0.85),
+        0 0 55px rgba(217, 70, 239, 0.55);
+    }
+
+    .btn-cyber-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-ability-ready {
+      background: linear-gradient(90deg, #ffd000 0%, #ff7b00 50%, #ff007f 100%);
+      color: #090612;
+      animation: pulseReady 1.15s infinite alternate;
+      box-shadow: 0 0 25px rgba(255, 208, 0, 0.75), 0 0 45px rgba(255, 0, 127, 0.45);
+    }
+
+    @keyframes pulseReady {
+      0% { transform: scale(1); box-shadow: 0 0 18px rgba(255, 208, 0, 0.65); }
+      100% { transform: scale(1.04); box-shadow: 0 0 32px rgba(255, 208, 0, 0.95), 0 0 50px rgba(255, 0, 127, 0.6); }
+    }
+
+    .hud-pill {
+      background: rgba(9, 14, 30, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ana Oyun Sahnesi -->
+  <div class="relative w-full h-full overflow-hidden">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst HUD (Oyun Sırasında Görünür) -->
+    <div id="hudLayer" class="hidden pointer-events-none fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 flex flex-col gap-2">
+      <div class="max-w-6xl w-full mx-auto flex items-start justify-between gap-2 sm:gap-4">
+        <!-- Sol Grup: Pilot, Skor ve En Yüksek Skor -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="hud-pill rounded-2xl px-3 sm:px-3.5 py-1.5 sm:py-2 border-fuchsia-400/35 hidden md:block">
+            <div class="text-[10px] uppercase tracking-widest text-fuchsia-300/80 font-bold">PİLOT</div>
+            <div id="hudUsername" class="font-cyber text-xs sm:text-sm font-black text-white leading-tight truncate max-w-[130px]">PİLOT</div>
+          </div>
+
+          <div class="hud-pill rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 border-cyan-400/30">
+            <div class="text-[10px] sm:text-xs uppercase tracking-widest text-cyan-300/80 font-bold">SKOR</div>
+            <div id="hudScore" class="font-cyber text-lg sm:text-2xl font-black text-white leading-tight">0</div>
+          </div>
+
+          <div class="hud-pill rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 border-amber-400/25">
+            <div class="text-[10px] sm:text-xs uppercase tracking-widest text-amber-300/80 font-bold">REKOR</div>
+            <div id="hudBest" class="font-cyber text-sm sm:text-lg font-bold text-amber-300 leading-tight">0</div>
+          </div>
+
+          <div class="hud-pill rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 border-purple-400/30">
+            <div class="text-[10px] sm:text-xs uppercase tracking-widest text-purple-300/80 font-bold">DALGA</div>
+            <div id="hudWave" class="font-cyber text-sm sm:text-lg font-black text-fuchsia-300 leading-tight">1</div>
+          </div>
+        </div>
+
+        <!-- Orta Grup: Kombo Göstergesi -->
+        <div id="comboBadge" class="hidden hud-pill rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 border-pink-500/50 text-center transition-transform duration-150">
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-pink-300 font-bold">KOMBO</div>
+          <div id="hudCombo" class="font-cyber text-lg sm:text-2xl font-black text-pink-400 leading-none">x1</div>
+          <div class="w-16 sm:w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="comboTimerBar" class="h-full bg-gradient-to-r from-pink-500 via-fuchsia-400 to-amber-300 w-full transition-all duration-75"></div>
+          </div>
+        </div>
+
+        <!-- Sağ Grup: Can & Kontrol Butonları -->
+        <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <button id="autoFireToggleBtn" type="button" aria-label="Oto Ateş Aç/Kapat"
+            class="hud-pill rounded-2xl px-2.5 sm:px-3 py-2 sm:py-2.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider border border-cyan-400/50 text-cyan-300 hover:text-white transition cursor-pointer">
+            OTO ATEŞ: AÇIK
+          </button>
+
+          <div class="hud-pill rounded-2xl px-3 py-1.5 sm:py-2 flex items-center gap-1.5 border-rose-500/30" title="Kalkan / Can">
+            <span class="text-[10px] sm:text-xs uppercase tracking-wider text-rose-300 font-bold mr-0.5 hidden sm:inline">KALKAN</span>
+            <div id="heartsContainer" class="flex items-center gap-1"></div>
+          </div>
+
+          <button id="hudSoundBtn" type="button" aria-label="Sesi Aç veya Kapat"
+            class="hud-pill rounded-2xl p-2.5 sm:p-3 text-cyan-300 hover:text-white hover:border-cyan-400/60 transition cursor-pointer">
+            <svg id="hudSoundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+            </svg>
+            <svg id="hudSoundIconOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+            </svg>
+          </button>
+
+          <button id="pauseBtn" type="button" aria-label="Duraklat"
+            class="hud-pill rounded-2xl p-2.5 sm:p-3 text-cyan-300 hover:text-white hover:border-cyan-400/60 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12M14 6v12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Silah Isısı ve Atılma (Dash) Durum Şeridi -->
+      <div class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="hud-pill rounded-xl px-3 py-1.5 flex items-center gap-2.5 border-orange-400/30 min-w-[175px] sm:min-w-[220px]">
+          <span id="heatLabel" class="font-cyber text-[10px] sm:text-xs font-black tracking-wider text-orange-300">ISI</span>
+          <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700/80">
+            <div id="heatFillBar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-400 to-rose-500 transition-all duration-75" style="width: 0%;"></div>
+          </div>
+          <span id="heatPercentText" class="font-cyber text-[10px] sm:text-xs font-bold text-slate-200">0%</span>
+        </div>
+
+        <button id="dashBtn" type="button"
+          class="pointer-events-auto hud-pill rounded-xl px-3 py-1.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider text-fuchsia-300 border border-fuchsia-400/40 hover:border-fuchsia-300 transition cursor-pointer">
+          [SHIFT] ATILMA
+        </button>
+      </div>
+    </div>
+
+    <!-- Alt Yetenek Çubuğu -->
+    <div id="abilityBarContainer" class="hidden fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-md pointer-events-auto">
+      <div class="cyber-panel rounded-2xl p-2.5 sm:p-3 flex items-center gap-3">
+        <div class="flex-1">
+          <div class="flex items-center justify-between text-xs font-bold mb-1">
+            <span class="font-cyber tracking-wider text-amber-300 flex items-center gap-1.5">
+              <span>⚡</span> OVERDRIVE YETENEĞİ
+            </span>
+            <span id="abilityPercentText" class="font-cyber text-cyan-300">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-900/90 rounded-full overflow-hidden border border-slate-700/80 p-0.5">
+            <div id="abilityFillBar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-400 transition-all duration-100" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <button id="triggerAbilityBtn" type="button" disabled
+          class="px-3.5 sm:px-4 py-2.5 rounded-xl font-cyber text-xs sm:text-sm font-black tracking-wider bg-slate-800/90 text-slate-500 border border-slate-700 transition cursor-not-allowed shrink-0">
+          [SPACE] AKTİF ET
+        </button>
+      </div>
+    </div>
+
+    <!-- BAŞLANGIÇ KULLANICI ADI EKRANI -->
+    <div id="usernameGateModal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+      <div class="cyber-panel rounded-3xl w-full max-w-md p-6 sm:p-7 animate-pop-in">
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-bold tracking-widest uppercase mb-2.5">
+            <span>⚡</span> PİLOT KİMLİĞİ
+          </div>
+          <h2 class="font-cyber text-2xl sm:text-3xl font-black text-white cyber-title-glow">
+            CYBER OVERDRIVE
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-1.5">
+            Arenaya girmeden önce kullanıcı adını yaz veya rastgele oluştur.
+          </p>
+        </div>
+
+        <div class="mb-5">
+          <label for="usernameInput" class="block text-xs uppercase tracking-widest text-cyan-300 font-bold mb-2">
+            KULLANICI ADI
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              id="usernameInput"
+              type="text"
+              maxlength="16"
+              autocomplete="off"
+              placeholder="Kullanıcı adını yaz..."
+              class="flex-1 rounded-xl bg-slate-900/95 border border-slate-700 focus:border-cyan-400 focus:outline-none px-3.5 py-3 font-cyber text-sm sm:text-base font-bold text-white placeholder-slate-500 transition"
+            />
+            <button id="randomNameBtn" type="button"
+              class="px-3.5 py-3 rounded-xl font-cyber text-xs sm:text-sm font-black tracking-wider bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-300 border border-fuchsia-400/50 transition cursor-pointer shrink-0">
+              Rastgele
+            </button>
+          </div>
+          <p id="usernameErrorMsg" class="hidden text-xs font-bold text-rose-400 mt-2">
+            Lütfen en az 2 karakterli bir kullanıcı adı gir!
+          </p>
+        </div>
+
+        <button id="confirmUsernameBtn" type="button"
+          class="btn-cyber-primary w-full py-3.5 rounded-2xl font-cyber text-base sm:text-lg tracking-wider cursor-pointer">
+          DEVAM ET
+        </button>
+      </div>
+    </div>
+
+    <!-- ANA MENÜ -->
+    <div id="mainMenu" class="hidden fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div class="cyber-panel rounded-3xl w-full max-w-xl p-5 sm:p-7 my-auto animate-pop-in relative">
+        <!-- Üst Sağ Ses Butonu -->
+        <button id="menuSoundBtn" type="button" aria-label="Sesi Aç veya Kapat"
+          class="absolute top-4 right-4 sm:top-6 sm:right-6 hud-pill rounded-2xl p-2.5 text-cyan-300 hover:text-white hover:border-cyan-400/70 transition cursor-pointer">
+          <svg id="menuSoundIconOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="menuSoundIconOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+
+        <!-- Başlık -->
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300 text-xs font-bold tracking-widest uppercase mb-2.5">
+            <span>⚡</span> REFLEKS &amp; SİBER ARENA
+          </div>
+          <h1 class="font-cyber text-3xl sm:text-5xl font-black tracking-tight cyber-title-glow bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent">
+            CYBER OVERDRIVE
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-1.5 font-medium">
+            Hoş geldin <span id="menuPilotName" class="text-cyan-300 font-bold">PİLOT</span>! Altın parçacıkları topla ve arenada fırtına estir.
+          </p>
+        </div>
+
+        <!-- En Yüksek Skor Kartı -->
+        <div class="rounded-2xl bg-slate-950/70 border border-amber-400/30 p-3.5 sm:p-4 mb-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase tracking-widest text-amber-300/80 font-bold">EN YÜKSEK SKORUN</div>
+            <div id="menuHighScore" class="font-cyber text-2xl sm:text-3xl font-black text-amber-300">0</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs uppercase tracking-widest text-cyan-300/80 font-bold">ZORLUK REKORU</div>
+            <div id="menuBestDiffLabel" class="font-cyber text-xs sm:text-sm font-bold text-cyan-300 mt-0.5">CHILL</div>
+          </div>
+        </div>
+
+        <!-- Zorluk Seçici -->
+        <div class="mb-5">
+          <label class="block text-xs uppercase tracking-widest text-cyan-200/80 font-bold mb-2">
+            ZORLUK MODU SEÇ
+          </label>
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3" role="group" aria-label="Zorluk Seçimi">
+            <button type="button" data-diff="chill"
+              class="diff-btn rounded-2xl p-3 text-left border transition cursor-pointer bg-slate-900/70 border-slate-700 hover:border-emerald-400/60">
+              <div class="font-cyber text-xs sm:text-sm font-black text-emerald-300">CHILL</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">Akıcı ısınma &amp; bol enerji</div>
+            </button>
+
+            <button type="button" data-diff="pro"
+              class="diff-btn rounded-2xl p-3 text-left border transition cursor-pointer bg-slate-900/70 border-slate-700 hover:border-cyan-400/60">
+              <div class="font-cyber text-xs sm:text-sm font-black text-cyan-300">PRO</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">Hızlı dronlar &amp; yüksek kombo</div>
+            </button>
+
+            <button type="button" data-diff="overdrive"
+              class="diff-btn rounded-2xl p-3 text-left border transition cursor-pointer bg-slate-900/70 border-slate-700 hover:border-pink-500/70">
+              <div class="font-cyber text-xs sm:text-sm font-black text-pink-400">OVERDRIVE MODU</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-snug">Saf kaos, devasa ödül!</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Oyuna Başla Butonu -->
+        <button id="startGameBtn" type="button"
+          class="btn-cyber-primary w-full py-4 rounded-2xl font-cyber text-lg sm:text-xl tracking-wider cursor-pointer">
+          OYUNA BAŞLA
+        </button>
+
+        <!-- Kullanıcı Adını Değiştir -->
+        <div class="mt-3 text-center">
+          <button id="changeUsernameBtn" type="button"
+            class="text-xs font-cyber font-bold text-slate-400 hover:text-cyan-300 transition cursor-pointer">
+            KULLANICI ADINI DEĞİŞTİR
+          </button>
+        </div>
+
+        <!-- Kısa Kontrol İpuçları -->
+        <div class="mt-4 pt-3.5 border-t border-slate-800/90 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+          <div class="flex items-center gap-2 bg-slate-900/55 rounded-xl px-3 py-2 border border-slate-800">
+            <span class="text-cyan-300 font-bold">HAREKET &amp; ATILMA:</span>
+            <span>WASD / Ok / Fare + SHIFT Atılma</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-900/55 rounded-xl px-3 py-2 border border-slate-800">
+            <span class="text-amber-300 font-bold">YETENEK &amp; ATEŞ:</span>
+            <span>SPACE Yetenek • Oto Ateş Aç/Kapat</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DURAKLATMA EKRANI -->
+    <div id="pauseModal" class="hidden fixed inset-0 z-30 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="cyber-panel rounded-3xl w-full max-w-md p-6 sm:p-7 text-center animate-pop-in">
+        <div class="text-xs uppercase tracking-widest text-cyan-300 font-bold mb-1">SİSTEM BEKLEMEDE</div>
+        <h2 class="font-cyber text-2xl sm:text-3xl font-black text-white mb-6">OYUN DURAKLATILDI</h2>
+
+        <div class="flex flex-col gap-3">
+          <button id="resumeGameBtn" type="button"
+            class="btn-cyber-primary w-full py-3.5 rounded-2xl font-cyber text-base cursor-pointer">
+            DEVAM ET
+          </button>
+          <button id="restartFromPauseBtn" type="button"
+            class="w-full py-3 rounded-2xl font-cyber text-sm font-bold bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-cyan-500/30 transition cursor-pointer">
+            YENİDEN BAŞLAT
+          </button>
+          <button id="mainMenuFromPauseBtn" type="button"
+            class="w-full py-3 rounded-2xl font-cyber text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer">
+            ANA MENÜYE DÖN
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OYUN BİTTİ EKRANI -->
+    <div id="gameOverModal" class="hidden fixed inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+      <div class="cyber-panel rounded-3xl w-full max-w-lg p-6 sm:p-8 text-center animate-pop-in my-auto">
+        <div id="newRecordBadge" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-300 font-cyber text-xs font-black tracking-wider mb-3">
+          <span>🏆</span> YENİ REKOR KIRILDI!
+        </div>
+
+        <h2 class="font-cyber text-3xl sm:text-4xl font-black text-white cyber-title-glow">
+          OVERDRIVE SONA ERDİ
+        </h2>
+        <p id="gameOverComment" class="text-fuchsia-300 font-semibold text-sm sm:text-base mt-1.5 mb-6">
+          Reflekslerin alev aldı!
+        </p>
+
+        <!-- İstatistikler -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 mb-6">
+          <div class="rounded-2xl bg-slate-950/75 border border-cyan-400/30 p-3 sm:p-4">
+            <div class="text-[11px] uppercase tracking-wider text-cyan-300/80 font-bold">SKOR</div>
+            <div id="finalScore" class="font-cyber text-xl sm:text-2xl font-black text-white mt-1">0</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/75 border border-pink-500/35 p-3 sm:p-4">
+            <div class="text-[11px] uppercase tracking-wider text-pink-300/80 font-bold">MAKS KOMBO</div>
+            <div id="finalMaxCombo" class="font-cyber text-xl sm:text-2xl font-black text-pink-400 mt-1">x1</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-950/75 border border-purple-400/35 p-3 sm:p-4">
+            <div class="text-[11px] uppercase tracking-wider text-purple-300/80 font-bold">DALGA</div>
+            <div id="finalWave" class="font-cyber text-xl sm:text-2xl font-black text-purple-300 mt-1">1</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="playAgainBtn" type="button"
+            class="btn-cyber-primary flex-1 py-4 rounded-2xl font-cyber text-base sm:text-lg cursor-pointer">
+            TEKRAR OYNA
+          </button>
+          <button id="backToMenuBtn" type="button"
+            class="py-4 px-5 rounded-2xl font-cyber text-sm font-bold bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer">
+            ANA MENÜ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CYBER OVERDRIVE
+     * Tamamen kendi kendine yeten tek dosyalı neon siber-arcade aksiyon oyunu.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        muted: 'cyber_overdrive_muted',
+        highScore: 'cyber_overdrive_highscore',
+        bestDiff: 'cyber_overdrive_bestdiff',
+        username: 'cyber_overdrive_username'
+      };
+
+      const RANDOM_USERNAMES = [
+        'PILOT_77',
+        'NEON_KAPTAN',
+        'VOLT_99',
+        'STARDUST',
+        'APEX_TR',
+        'HYPER_NOVA',
+        'CYBER_FOX',
+        'PULSE_X'
+      ];
+
+      // ==================== SES MOTORU (Web Audio API) ====================
+      class CyberSoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.loadMuteState();
+        }
+
+        loadMuteState() {
+          try {
+            const saved = localStorage.getItem(STORAGE_KEYS.muted);
+            if (saved !== null) {
+              this.muted = saved === 'true';
+            }
+          } catch (e) {
+            this.muted = false;
+          }
+        }
+
+        saveMuteState() {
+          try {
+            localStorage.setItem(STORAGE_KEYS.muted, String(this.muted));
+          } catch (e) {
+            // Depolama hatası yok sayılır
+          }
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          this.saveMuteState();
+          if (!this.muted) {
+            this.ensureContext();
+            this.playClick();
+          }
+          return this.muted;
+        }
+
+        playClick() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        }
+
+        playShardPickup(combo = 1) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const baseFreq = Math.min(1320, 580 + combo * 35);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.11);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        playLaserPulse() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        playEnemyDestroy() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        playOverdriveAbility() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const sub = ctx.createOscillator();
+          const subGain = ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(160, now);
+          sub.frequency.exponentialRampToValueAtTime(36, now + 0.65);
+          subGain.gain.setValueAtTime(0.28, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+          sub.connect(subGain);
+          subGain.connect(ctx.destination);
+          sub.start(now);
+          sub.stop(now + 0.7);
+
+          [440, 659.25, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.45);
+            g.gain.setValueAtTime(0.09, now + idx * 0.04);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + 0.5);
+          });
+        }
+
+        playDamage() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.linearRampToValueAtTime(48, now + 0.26);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        }
+
+        playWaveUp() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.065);
+            g.gain.setValueAtTime(0.11, now + i * 0.065);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.18);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + i * 0.065);
+            osc.stop(now + i * 0.065 + 0.2);
+          });
+        }
+
+        playGameOver() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [392, 349.23, 293.66, 220].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            g.gain.setValueAtTime(0.09, now + i * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.25);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.26);
+          });
+        }
+
+        playDash() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.11);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        playOverheat() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(95, now + 0.22);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      }
+
+      // ==================== ZORLUK KONFİGÜRASYONU ====================
+      const DIFFICULTIES = {
+        chill: {
+          key: 'chill',
+          label: 'CHILL',
+          enemySpeedMult: 0.92,
+          spawnInterval: 0.95,
+          shardInterval: 1.15,
+          scoreMult: 1.0,
+          startingLives: 4,
+          abilityGainMult: 1.15,
+          accent: '#34d399'
+        },
+        pro: {
+          key: 'pro',
+          label: 'PRO',
+          enemySpeedMult: 1.18,
+          spawnInterval: 0.72,
+          shardInterval: 1.25,
+          scoreMult: 1.45,
+          startingLives: 3,
+          abilityGainMult: 0.95,
+          accent: '#22d3ee'
+        },
+        overdrive: {
+          key: 'overdrive',
+          label: 'OVERDRIVE',
+          enemySpeedMult: 1.46,
+          spawnInterval: 0.52,
+          shardInterval: 1.35,
+          scoreMult: 2.1,
+          startingLives: 3,
+          abilityGainMult: 1.0,
+          accent: '#f472b6'
+        }
+      };
+
+      // ==================== DOM REFERANSLARI ====================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        hudLayer: document.getElementById('hudLayer'),
+        abilityBarContainer: document.getElementById('abilityBarContainer'),
+        hudUsername: document.getElementById('hudUsername'),
+        hudScore: document.getElementById('hudScore'),
+        hudBest: document.getElementById('hudBest'),
+        hudWave: document.getElementById('hudWave'),
+        comboBadge: document.getElementById('comboBadge'),
+        hudCombo: document.getElementById('hudCombo'),
+        comboTimerBar: document.getElementById('comboTimerBar'),
+        heartsContainer: document.getElementById('heartsContainer'),
+        autoFireToggleBtn: document.getElementById('autoFireToggleBtn'),
+        heatLabel: document.getElementById('heatLabel'),
+        heatFillBar: document.getElementById('heatFillBar'),
+        heatPercentText: document.getElementById('heatPercentText'),
+        dashBtn: document.getElementById('dashBtn'),
+        abilityPercentText: document.getElementById('abilityPercentText'),
+        abilityFillBar: document.getElementById('abilityFillBar'),
+        triggerAbilityBtn: document.getElementById('triggerAbilityBtn'),
+
+        usernameGateModal: document.getElementById('usernameGateModal'),
+        usernameInput: document.getElementById('usernameInput'),
+        randomNameBtn: document.getElementById('randomNameBtn'),
+        confirmUsernameBtn: document.getElementById('confirmUsernameBtn'),
+        usernameErrorMsg: document.getElementById('usernameErrorMsg'),
+        changeUsernameBtn: document.getElementById('changeUsernameBtn'),
+        menuPilotName: document.getElementById('menuPilotName'),
+
+        mainMenu: document.getElementById('mainMenu'),
+        menuHighScore: document.getElementById('menuHighScore'),
+        menuBestDiffLabel: document.getElementById('menuBestDiffLabel'),
+        diffButtons: Array.from(document.querySelectorAll('.diff-btn')),
+        startGameBtn: document.getElementById('startGameBtn'),
+
+        pauseModal: document.getElementById('pauseModal'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        resumeGameBtn: document.getElementById('resumeGameBtn'),
+        restartFromPauseBtn: document.getElementById('restartFromPauseBtn'),
+        mainMenuFromPauseBtn: document.getElementById('mainMenuFromPauseBtn'),
+
+        gameOverModal: document.getElementById('gameOverModal'),
+        newRecordBadge: document.getElementById('newRecordBadge'),
+        gameOverComment: document.getElementById('gameOverComment'),
+        finalScore: document.getElementById('finalScore'),
+        finalMaxCombo: document.getElementById('finalMaxCombo'),
+        finalWave: document.getElementById('finalWave'),
+        playAgainBtn: document.getElementById('playAgainBtn'),
+        backToMenuBtn: document.getElementById('backToMenuBtn'),
+
+        menuSoundBtn: document.getElementById('menuSoundBtn'),
+        menuSoundIconOn: document.getElementById('menuSoundIconOn'),
+        menuSoundIconOff: document.getElementById('menuSoundIconOff'),
+        hudSoundBtn: document.getElementById('hudSoundBtn'),
+        hudSoundIconOn: document.getElementById('hudSoundIconOn'),
+        hudSoundIconOff: document.getElementById('hudSoundIconOff')
+      };
+
+      // ==================== OYUN DURUMU ====================
+      const sound = new CyberSoundEngine();
+
+      const state = {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        username: '',
+        difficulty: 'pro',
+        autoFire: true,
+        manualFiring: false,
+        weaponHeat: 0, // 0 - 100
+        overheated: false,
+        dashCooldown: 0,
+        dashTimer: 0,
+        highScore: 0,
+        bestDiff: 'PRO',
+        score: 0,
+        wave: 1,
+        waveKills: 0,
+        waveTargetKills: 9,
+        bossSpawnedInWave: false,
+        combo: 1,
+        maxCombo: 1,
+        comboTimer: 0,
+        comboMaxTime: 3.1,
+        lives: 3,
+        maxLives: 4,
+        abilityCharge: 0, // 0 - 100
+        abilityActiveTimer: 0,
+        abilityDuration: 4.0,
+        hitstopTimer: 0,
+        shakeIntensity: 0,
+        gridOffset: 0,
+        elapsedTime: 0,
+        spawnTimer: 0,
+        shardTimer: 0,
+        autoFireTimer: 0,
+        pointerActive: false,
+        pointerX: 0,
+        pointerY: 0,
+        keys: {
+          up: false,
+          down: false,
+          left: false,
+          right: false
+        },
+        width: window.innerWidth,
+        height: window.innerHeight
+      };
+
+      const player = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.5,
+        vx: 0,
+        vy: 0,
+        radius: 17,
+        speed: 455,
+        angle: -Math.PI / 2,
+        invulnTimer: 0,
+        trail: []
+      };
+
+      let shards = [];
+      let enemies = [];
+      let projectiles = [];
+      let enemyProjectiles = [];
+      let hazards = [];
+      let particles = [];
+      let shockwaves = [];
+      let floatingTexts = [];
+      let bgStars = [];
+
+      // ==================== KULLANICI ADI & YEREL DEPOLAMA ====================
+      function sanitizeUsername(raw) {
+        return String(raw || '').trim().replace(/\s+/g, '_').slice(0, 16);
+      }
+
+      function setUsername(raw, persist = true) {
+        const clean = sanitizeUsername(raw);
+        state.username = clean;
+        if (ui.usernameInput && ui.usernameInput.value !== clean) {
+          ui.usernameInput.value = clean;
+        }
+        if (ui.hudUsername) {
+          ui.hudUsername.textContent = clean || 'PİLOT';
+        }
+        if (ui.menuPilotName) {
+          ui.menuPilotName.textContent = clean || 'PİLOT';
+        }
+        if (persist && clean.length >= 2) {
+          try {
+            localStorage.setItem(STORAGE_KEYS.username, clean);
+          } catch (e) {
+            // Yok say
+          }
+        }
+        if (clean.length >= 2) {
+          ui.usernameErrorMsg.classList.add('hidden');
+        }
+        return clean;
+      }
+
+      function loadSavedUsername() {
+        try {
+          const saved = sanitizeUsername(localStorage.getItem(STORAGE_KEYS.username) || '');
+          if (saved.length >= 2) {
+            setUsername(saved, false);
+            return;
+          }
+        } catch (e) {
+          // Yok say
+        }
+        setUsername('', false);
+      }
+
+      function pickRandomUsername() {
+        const candidates = RANDOM_USERNAMES.filter((name) => name !== state.username.toUpperCase());
+        const pool = candidates.length > 0 ? candidates : RANDOM_USERNAMES;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        setUsername(chosen, true);
+      }
+
+      function validateUsernameBeforeStart() {
+        const clean = setUsername(ui.usernameInput.value, true);
+        if (clean.length < 2) {
+          ui.usernameErrorMsg.classList.remove('hidden');
+          ui.usernameInput.focus();
+          return null;
+        }
+        ui.usernameErrorMsg.classList.add('hidden');
+        return clean;
+      }
+
+      function openUsernameGate() {
+        state.mode = 'menu';
+        ui.mainMenu.classList.add('hidden');
+        ui.pauseModal.classList.add('hidden');
+        ui.gameOverModal.classList.add('hidden');
+        ui.hudLayer.classList.add('hidden');
+        ui.abilityBarContainer.classList.add('hidden');
+        ui.usernameGateModal.classList.remove('hidden');
+        setUsername(state.username, false);
+        setTimeout(() => ui.usernameInput && ui.usernameInput.focus(), 40);
+      }
+
+      function confirmUsernameAndShowMenu() {
+        const validName = validateUsernameBeforeStart();
+        if (!validName) return;
+        ui.usernameGateModal.classList.add('hidden');
+        returnToMainMenu();
+      }
+
+      function loadHighScore() {
+        try {
+          const savedScore = parseInt(localStorage.getItem(STORAGE_KEYS.highScore) || '0', 10);
+          const savedDiff = localStorage.getItem(STORAGE_KEYS.bestDiff) || 'PRO';
+          state.highScore = Number.isFinite(savedScore) && savedScore > 0 ? savedScore : 0;
+          state.bestDiff = savedDiff;
+        } catch (e) {
+          state.highScore = 0;
+          state.bestDiff = 'PRO';
+        }
+        syncHighScoreUI();
+      }
+
+      function saveHighScoreIfNeeded() {
+        if (state.score > state.highScore) {
+          state.highScore = Math.floor(state.score);
+          state.bestDiff = DIFFICULTIES[state.difficulty].label;
+          try {
+            localStorage.setItem(STORAGE_KEYS.highScore, String(state.highScore));
+            localStorage.setItem(STORAGE_KEYS.bestDiff, state.bestDiff);
+          } catch (e) {
+            // Depolama hatası yok sayılır
+          }
+          syncHighScoreUI();
+          return true;
+        }
+        return false;
+      }
+
+      function syncHighScoreUI() {
+        const formatted = Math.floor(state.highScore).toLocaleString('tr-TR');
+        ui.menuHighScore.textContent = formatted;
+        ui.hudBest.textContent = formatted;
+        ui.menuBestDiffLabel.textContent = state.bestDiff;
+      }
+
+      function syncSoundUI() {
+        const isMuted = sound.muted;
+        ui.menuSoundIconOn.classList.toggle('hidden', isMuted);
+        ui.menuSoundIconOff.classList.toggle('hidden', !isMuted);
+        ui.hudSoundIconOn.classList.toggle('hidden', isMuted);
+        ui.hudSoundIconOff.classList.toggle('hidden', !isMuted);
+      }
+
+      function selectDifficulty(diffKey) {
+        if (!DIFFICULTIES[diffKey]) return;
+        state.difficulty = diffKey;
+        ui.diffButtons.forEach((btn) => {
+          const active = btn.dataset.diff === diffKey;
+          btn.classList.toggle('ring-2', active);
+          btn.classList.toggle('ring-cyan-400', active && diffKey !== 'overdrive');
+          btn.classList.toggle('ring-pink-500', active && diffKey === 'overdrive');
+          btn.classList.toggle('bg-slate-800/95', active);
+          btn.classList.toggle('bg-slate-900/70', !active);
+        });
+      }
+
+      function syncAutoFireUI() {
+        if (!ui.autoFireToggleBtn) return;
+        if (state.autoFire) {
+          ui.autoFireToggleBtn.textContent = 'OTO ATEŞ: AÇIK';
+          ui.autoFireToggleBtn.className =
+            'hud-pill rounded-2xl px-2.5 sm:px-3 py-2 sm:py-2.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider border border-cyan-400/60 text-cyan-300 hover:text-white transition cursor-pointer';
+        } else {
+          ui.autoFireToggleBtn.textContent = 'OTO ATEŞ: KAPALI';
+          ui.autoFireToggleBtn.className =
+            'hud-pill rounded-2xl px-2.5 sm:px-3 py-2 sm:py-2.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider border border-amber-400/60 text-amber-300 hover:text-white transition cursor-pointer';
+        }
+      }
+
+      function updateHeatAndDashUI() {
+        const pct = Math.round(Math.max(0, Math.min(100, state.weaponHeat)));
+        ui.heatPercentText.textContent = state.overheated ? 'AŞIRI!' : `${pct}%`;
+        ui.heatFillBar.style.width = `${pct}%`;
+        ui.heatLabel.textContent = state.overheated ? 'SOĞUYOR' : 'ISI';
+        ui.heatLabel.className = state.overheated
+          ? 'font-cyber text-[10px] sm:text-xs font-black tracking-wider text-rose-400 animate-pulse'
+          : 'font-cyber text-[10px] sm:text-xs font-black tracking-wider text-orange-300';
+
+        if (state.dashCooldown > 0) {
+          ui.dashBtn.disabled = true;
+          ui.dashBtn.textContent = `ATILMA ${state.dashCooldown.toFixed(1)}s`;
+          ui.dashBtn.className =
+            'pointer-events-auto hud-pill rounded-xl px-3 py-1.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider text-slate-500 border border-slate-700 cursor-not-allowed';
+        } else {
+          ui.dashBtn.disabled = false;
+          ui.dashBtn.textContent = '[SHIFT] ATILMA';
+          ui.dashBtn.className =
+            'pointer-events-auto hud-pill rounded-xl px-3 py-1.5 font-cyber text-[10px] sm:text-xs font-black tracking-wider text-fuchsia-300 border border-fuchsia-400/50 hover:border-fuchsia-300 transition cursor-pointer';
+        }
+      }
+
+      function triggerDash() {
+        if (state.mode !== 'playing' || state.dashCooldown > 0 || state.dashTimer > 0) return;
+
+        let dx = 0;
+        let dy = 0;
+        if (state.keys.left) dx -= 1;
+        if (state.keys.right) dx += 1;
+        if (state.keys.up) dy -= 1;
+        if (state.keys.down) dy += 1;
+
+        if (dx === 0 && dy === 0) {
+          if (state.pointerActive) {
+            const pdx = state.pointerX - player.x;
+            const pdy = state.pointerY - player.y;
+            const len = Math.hypot(pdx, pdy);
+            if (len > 4) {
+              dx = pdx / len;
+              dy = pdy / len;
+            }
+          }
+          if (dx === 0 && dy === 0) {
+            dx = Math.cos(player.angle);
+            dy = Math.sin(player.angle);
+          }
+        } else {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+        }
+
+        state.dashTimer = 0.16;
+        state.dashCooldown = 1.15;
+        player.invulnTimer = Math.max(player.invulnTimer, 0.24);
+        player.vx = dx * 1080;
+        player.vy = dy * 1080;
+        player.angle = Math.atan2(dy, dx);
+
+        sound.playDash();
+        addScreenShake(6);
+        spawnParticles(player.x, player.y, '#e879f9', 14, 80, 290);
+        addFloatingText('ATILMA!', player.x, player.y - 28, '#e879f9', 0.9);
+        updateHeatAndDashUI();
+      }
+
+      // ==================== CANVAS BOYUTLANDIRMA ====================
+      function handleResize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        canvas.width = Math.floor(state.width * dpr);
+        canvas.height = Math.floor(state.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        player.x = Math.max(player.radius + 12, Math.min(state.width - player.radius - 12, player.x));
+        player.y = Math.max(player.radius + 12, Math.min(state.height - player.radius - 12, player.y));
+
+        initBackgroundStars();
+      }
+
+      function initBackgroundStars() {
+        const count = Math.min(85, Math.floor((state.width * state.height) / 14000));
+        bgStars = [];
+        for (let i = 0; i < count; i++) {
+          bgStars.push({
+            x: Math.random() * state.width,
+            y: Math.random() * state.height,
+            size: Math.random() * 2 + 0.6,
+            speed: Math.random() * 24 + 8,
+            alpha: Math.random() * 0.55 + 0.2,
+            color: i % 3 === 0 ? '#00f5ff' : i % 3 === 1 ? '#e879f9' : '#94a3b8'
+          });
+        }
+      }
+
+      // ==================== GÖRSEL EFEKT & YARDIMCILAR ====================
+      function addFloatingText(text, x, y, color = '#00f5ff', scale = 1) {
+        floatingTexts.push({
+          text,
+          x,
+          y,
+          vy: -56 * scale,
+          alpha: 1,
+          life: 0.95,
+          maxLife: 0.95,
+          color,
+          scale
+        });
+      }
+
+      function spawnParticles(x, y, color, count = 14, speedMin = 60, speedMax = 260) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = speedMin + Math.random() * (speedMax - speedMin);
+          const maxLife = 0.28 + Math.random() * 0.35;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: Math.random() * 3.2 + 1.4,
+            color,
+            life: maxLife,
+            maxLife
+          });
+        }
+      }
+
+      function spawnShockwave(x, y, color = '#00f5ff', maxRadius = 180) {
+        shockwaves.push({
+          x,
+          y,
+          radius: 12,
+          maxRadius,
+          color,
+          alpha: 0.9,
+          life: 0.45,
+          maxLife: 0.45
+        });
+      }
+
+      function addScreenShake(amount) {
+        state.shakeIntensity = Math.min(24, Math.max(state.shakeIntensity, amount));
+      }
+
+      function triggerHitstop(duration = 0.035) {
+        state.hitstopTimer = Math.max(state.hitstopTimer, duration);
+      }
+
+      function addScore(basePoints, worldX, worldY, customLabel = null) {
+        const diffMult = DIFFICULTIES[state.difficulty].scoreMult;
+        const gained = Math.round(basePoints * state.combo * diffMult);
+        state.score += gained;
+        if (worldX !== undefined && worldY !== undefined) {
+          const label = customLabel || `+${gained}`;
+          addFloatingText(label, worldX, worldY, state.combo >= 5 ? '#ffd000' : '#00f5ff', state.combo >= 5 ? 1.15 : 1);
+        }
+        updateHud();
+      }
+
+      function bumpCombo() {
+        state.combo = Math.min(25, state.combo + 1);
+        if (state.combo > state.maxCombo) {
+          state.maxCombo = state.combo;
+        }
+        state.comboTimer = state.comboMaxTime;
+
+        const pilotName = state.username || 'PİLOT';
+        if (state.combo === 5) {
+          addFloatingText('MÜKEMMEL!', player.x, player.y - 38, '#ffd000', 1.25);
+        } else if (state.combo === 10) {
+          addFloatingText('DURDURULAMAZ!', player.x, player.y - 42, '#ff007f', 1.35);
+        } else if (state.combo === 15) {
+          addFloatingText(`${pilotName} EFSANESİ!`, player.x, player.y - 46, '#00f5ff', 1.45);
+        }
+      }
+
+      function chargeAbility(amount) {
+        if (state.abilityActiveTimer > 0) return;
+        const mult = DIFFICULTIES[state.difficulty].abilityGainMult;
+        const prev = state.abilityCharge;
+        state.abilityCharge = Math.min(100, state.abilityCharge + amount * mult);
+        if (prev < 100 && state.abilityCharge >= 100) {
+          addFloatingText('YETENEK HAZIR!', player.x, player.y - 45, '#ffd000', 1.3);
+        }
+        updateAbilityUI();
+      }
+
+      // ==================== OVERDRIVE YETENEĞİ ====================
+      function activateOverdriveAbility() {
+        if (state.mode !== 'playing') return;
+        if (state.abilityCharge < 100 || state.abilityActiveTimer > 0) return;
+
+        state.abilityCharge = 0;
+        state.abilityActiveTimer = state.abilityDuration;
+        player.invulnTimer = Math.max(player.invulnTimer, 1.3);
+
+        sound.playOverdriveAbility();
+        triggerHitstop(0.055);
+        addScreenShake(16);
+
+        spawnShockwave(player.x, player.y, '#ffd000', Math.max(state.width, state.height) * 0.55);
+        spawnShockwave(player.x, player.y, '#00f5ff', Math.max(state.width, state.height) * 0.35);
+        spawnParticles(player.x, player.y, '#ffd000', 36, 120, 460);
+        spawnParticles(player.x, player.y, '#00f5ff', 28, 90, 380);
+
+        addFloatingText('YETENEK AKTİF!', player.x, player.y - 54, '#ffd000', 1.45);
+        addFloatingText('OVERDRIVE!', player.x, player.y - 26, '#ff007f', 1.2);
+
+        const blastRadius = Math.max(240, Math.min(state.width, state.height) * 0.42);
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          const dx = e.x - player.x;
+          const dy = e.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= blastRadius) {
+            if (e.type === 'boss') {
+              damageBossEnemy(i, 6, true);
+            } else {
+              destroyEnemy(i, true);
+            }
+          } else {
+            e.stunTimer = 1.5;
+            if (e.type === 'boss') {
+              damageBossEnemy(i, 2, true);
+            } else {
+              e.hp -= 1;
+              spawnParticles(e.x, e.y, '#00f5ff', 10, 50, 180);
+              if (e.hp <= 0) {
+                destroyEnemy(i, true);
+              }
+            }
+          }
+        }
+
+        enemyProjectiles = [];
+        hazards = [];
+
+        shards.forEach((s) => {
+          s.magnetized = true;
+        });
+
+        updateAbilityUI();
+      }
+
+      // ==================== SPAWN SİSTEMİ ====================
+      function spawnShard() {
+        const margin = 44;
+        const x = margin + Math.random() * Math.max(40, state.width - margin * 2);
+        const y = margin + Math.random() * Math.max(40, state.height - margin * 2);
+        const isSuper = Math.random() < 0.2;
+        shards.push({
+          x,
+          y,
+          radius: isSuper ? 13 : 9.5,
+          isSuper,
+          pulse: Math.random() * Math.PI * 2,
+          life: 11,
+          magnetized: false
+        });
+      }
+
+      function createEnemyEntity(type, x, y, diff) {
+        const waveScale = 1 + (state.wave - 1) * 0.085;
+        const baseSpeed =
+          type === 'flanker' ? 215 :
+          type === 'swarmer' ? 188 :
+          type === 'elite' ? 105 :
+          type === 'boss' ? 78 :
+          134;
+
+        const speed = baseSpeed * diff.enemySpeedMult * waveScale;
+        const angleToPlayer = Math.atan2(player.y - y, player.x - x);
+        const maxHp =
+          type === 'boss' ? Math.round(18 + state.wave * 6) :
+          type === 'elite' ? 4 + Math.floor(state.wave * 0.5) :
+          type === 'swarmer' ? 1 :
+          2;
+
+        return {
+          type,
+          x,
+          y,
+          vx: Math.cos(angleToPlayer) * speed,
+          vy: Math.sin(angleToPlayer) * speed,
+          speed,
+          radius: type === 'boss' ? 38 : type === 'elite' ? 23 : type === 'swarmer' ? 11 : 16,
+          hp: maxHp,
+          maxHp,
+          shieldHp: type === 'elite' ? 2 : type === 'boss' ? 6 : 0,
+          angle: angleToPlayer,
+          flankDir: Math.random() < 0.5 ? 1 : -1,
+          attackTimer: type === 'boss' ? 1.4 : 2.1 + Math.random() * 1.4,
+          stunTimer: 0,
+          pulse: Math.random() * Math.PI * 2
+        };
+      }
+
+      function spawnEnemy() {
+        const diff = DIFFICULTIES[state.difficulty];
+        const edge = Math.floor(Math.random() * 4);
+        let x = 0;
+        let y = 0;
+        const pad = 28;
+
+        if (edge === 0) {
+          x = Math.random() * state.width;
+          y = -pad;
+        } else if (edge === 1) {
+          x = state.width + pad;
+          y = Math.random() * state.height;
+        } else if (edge === 2) {
+          x = Math.random() * state.width;
+          y = state.height + pad;
+        } else {
+          x = -pad;
+          y = Math.random() * state.height;
+        }
+
+        if (!state.bossSpawnedInWave && state.wave % 3 === 0) {
+          state.bossSpawnedInWave = true;
+          enemies.push(createEnemyEntity('boss', state.width * 0.5, -45, diff));
+          addFloatingText('BOSS SİSTEMİ GELDİ!', state.width * 0.5, state.height * 0.22, '#ff007f', 1.45);
+          spawnShockwave(state.width * 0.5, 90, '#ff007f', 260);
+        }
+
+        if (state.wave >= 2 && Math.random() < 0.22) {
+          for (let k = 0; k < 3; k++) {
+            const offset = (k - 1) * 26;
+            enemies.push(createEnemyEntity('swarmer', x + offset, y + offset * 0.5, diff));
+          }
+          return;
+        }
+
+        const roll = Math.random();
+        let type = 'drone';
+        if (state.wave >= 2 && roll < 0.34) {
+          type = 'flanker';
+        } else if (state.wave >= 3 && roll > 0.72) {
+          type = 'elite';
+        }
+
+        enemies.push(createEnemyEntity(type, x, y, diff));
+      }
+
+      function spawnTelegraphedHazard(x, y, radius = 64, delay = 1.05) {
+        hazards.push({
+          x,
+          y,
+          radius,
+          timer: delay,
+          maxTimer: delay,
+          pulse: 0
+        });
+      }
+
+      function fireAutoPulse() {
+        if (enemies.length === 0) return;
+
+        let target = null;
+        let bestScore = Infinity;
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          const priorityBias = e.type === 'flanker' ? 0.78 : e.type === 'boss' ? 0.85 : 1.0;
+          const scoreVal = d * priorityBias;
+          if (scoreVal < bestScore) {
+            bestScore = scoreVal;
+            target = e;
+          }
+        }
+
+        const isSupercharged = state.abilityActiveTimer > 0;
+        const range = isSupercharged ? 560 : 380;
+        if (!target || bestScore > range) return;
+
+        const dist = Math.hypot(target.x - player.x, target.y - player.y);
+        const projSpeed = isSupercharged ? 780 : 620;
+        const flightTime = Math.min(0.45, dist / projSpeed);
+        const aimX = target.x + (target.vx || 0) * flightTime * 0.65;
+        const aimY = target.y + (target.vy || 0) * flightTime * 0.65;
+        const aimAngle = Math.atan2(aimY - player.y, aimX - player.x);
+        player.angle = aimAngle;
+
+        const spreadOffsets = isSupercharged ? [-0.14, 0, 0.14] : [-0.055, 0.055];
+        for (const offset of spreadOffsets) {
+          const a = aimAngle + offset;
+          projectiles.push({
+            x: player.x + Math.cos(a) * (player.radius + 6),
+            y: player.y + Math.sin(a) * (player.radius + 6),
+            vx: Math.cos(a) * projSpeed,
+            vy: Math.sin(a) * projSpeed,
+            radius: isSupercharged ? 6.5 : 4.2,
+            color: isSupercharged ? '#ffd000' : '#00f5ff',
+            damage: isSupercharged ? 1.5 : 0.75,
+            life: 0.95
+          });
+        }
+
+        if (!isSupercharged) {
+          state.weaponHeat = Math.min(100, state.weaponHeat + (state.autoFire ? 6.2 : 4.2));
+          if (state.weaponHeat >= 100) {
+            state.overheated = true;
+            sound.playOverheat();
+            addFloatingText('SİLAH ISINDI!', player.x, player.y - 34, '#fb7185', 1.1);
+          }
+        }
+
+        sound.playLaserPulse();
+      }
+
+      function damageBossEnemy(index, dmg, fromAbility = false) {
+        const b = enemies[index];
+        if (!b) return;
+        if (b.shieldHp > 0) {
+          const absorbed = Math.min(b.shieldHp, dmg);
+          b.shieldHp -= absorbed;
+          dmg -= absorbed;
+          spawnParticles(b.x, b.y, '#38bdf8', 8, 50, 180);
+          if (b.shieldHp <= 0) {
+            addFloatingText('KALKAN KIRILDI!', b.x, b.y - 26, '#38bdf8', 1.15);
+          }
+        }
+        if (dmg > 0) {
+          b.hp -= dmg;
+        }
+        if (b.hp <= 0) {
+          destroyEnemy(index, fromAbility);
+        }
+      }
+
+      function destroyEnemy(index, fromAbility = false) {
+        const e = enemies[index];
+        if (!e) return;
+
+        const isBoss = e.type === 'boss';
+        const color =
+          isBoss ? '#ff007f' :
+          e.type === 'elite' ? '#c084fc' :
+          e.type === 'flanker' ? '#fb7185' :
+          '#f43f5e';
+
+        spawnParticles(e.x, e.y, color, isBoss ? 42 : fromAbility ? 20 : 14, 70, isBoss ? 440 : 310);
+        if (!fromAbility || isBoss) {
+          sound.playEnemyDestroy();
+          triggerHitstop(isBoss ? 0.075 : 0.025);
+          addScreenShake(isBoss ? 18 : 5.5);
+        }
+        if (isBoss) {
+          spawnShockwave(e.x, e.y, '#ff007f', 290);
+          addFloatingText('BOSS İMHA!', e.x, e.y - 32, '#ffd000', 1.5);
+        }
+
+        bumpCombo();
+        chargeAbility(isBoss ? 32 : e.type === 'elite' ? 14 : 7);
+
+        const basePts = isBoss ? 750 : e.type === 'elite' ? 190 : e.type === 'flanker' ? 130 : 85;
+        addScore(basePts, e.x, e.y);
+
+        if (Math.random() < (isBoss ? 0.95 : fromAbility ? 0.55 : 0.28)) {
+          shards.push({
+            x: e.x,
+            y: e.y,
+            radius: isBoss ? 13 : 9.5,
+            isSuper: isBoss,
+            pulse: 0,
+            life: 9.5,
+            magnetized: state.abilityActiveTimer > 0
+          });
+        }
+
+        state.waveKills += isBoss ? state.waveTargetKills : 1;
+        if (state.waveKills >= state.waveTargetKills) {
+          advanceWave();
+        }
+
+        enemies.splice(index, 1);
+      }
+
+      function advanceWave() {
+        state.wave += 1;
+        state.waveKills = 0;
+        state.bossSpawnedInWave = false;
+        state.waveTargetKills = Math.round(9 + state.wave * 3.8);
+        sound.playWaveUp();
+        spawnShockwave(player.x, player.y, '#c084fc', 240);
+        addFloatingText(`DALGA ${state.wave}!`, state.width * 0.5, state.height * 0.28, '#e879f9', 1.5);
+        addScore(250, player.x, player.y - 50, `DALGA +${Math.round(250 * state.combo * DIFFICULTIES[state.difficulty].scoreMult)}`);
+        updateHud();
+      }
+
+      function damagePlayer() {
+        if (player.invulnTimer > 0 || state.abilityActiveTimer > 0 || state.dashTimer > 0) return;
+
+        state.lives -= 1;
+        player.invulnTimer = 1.35;
+        state.combo = 1;
+        state.comboTimer = 0;
+
+        sound.playDamage();
+        triggerHitstop(0.06);
+        addScreenShake(18);
+        spawnParticles(player.x, player.y, '#ff007f', 28, 90, 380);
+        spawnShockwave(player.x, player.y, '#ff007f', 150);
+        addFloatingText('HASAR!', player.x, player.y - 34, '#fb7185', 1.3);
+
+        updateHud();
+
+        if (state.lives <= 0) {
+          endGame();
+        }
+      }
+
+      // ==================== OYUN YAŞAM DÖNGÜSÜ ====================
+      function startGame() {
+        const validName = validateUsernameBeforeStart();
+        if (!validName) return;
+
+        const diffConfig = DIFFICULTIES[state.difficulty];
+        state.mode = 'playing';
+        state.score = 0;
+        state.wave = 1;
+        state.waveKills = 0;
+        state.waveTargetKills = 9;
+        state.bossSpawnedInWave = false;
+        state.weaponHeat = 0;
+        state.overheated = false;
+        state.dashCooldown = 0;
+        state.dashTimer = 0;
+        state.manualFiring = false;
+        state.combo = 1;
+        state.maxCombo = 1;
+        state.comboTimer = 0;
+        state.lives = diffConfig.startingLives;
+        state.maxLives = Math.max(4, diffConfig.startingLives);
+        state.abilityCharge = 25;
+        state.abilityActiveTimer = 0;
+        state.hitstopTimer = 0;
+        state.shakeIntensity = 0;
+        state.elapsedTime = 0;
+        state.spawnTimer = 0.25;
+        state.shardTimer = 0.25;
+        state.autoFireTimer = 0;
+
+        player.x = state.width * 0.5;
+        player.y = state.height * 0.55;
+        player.vx = 0;
+        player.vy = 0;
+        player.invulnTimer = 0.75;
+        player.trail = [];
+
+        shards = [];
+        enemies = [];
+        projectiles = [];
+        enemyProjectiles = [];
+        hazards = [];
+        particles = [];
+        shockwaves = [];
+        floatingTexts = [];
+
+        for (let i = 0; i < 4; i++) {
+          spawnShard();
+        }
+
+        ui.mainMenu.classList.add('hidden');
+        ui.pauseModal.classList.add('hidden');
+        ui.gameOverModal.classList.add('hidden');
+        ui.hudLayer.classList.remove('hidden');
+        ui.abilityBarContainer.classList.remove('hidden');
+
+        addFloatingText(`HAZIR OL ${validName}!`, player.x, player.y - 48, '#00f5ff', 1.3);
+        syncAutoFireUI();
+        updateHeatAndDashUI();
+        updateHud();
+        updateAbilityUI();
+      }
+
+      function pauseGame() {
+        if (state.mode !== 'playing') return;
+        state.mode = 'paused';
+        ui.pauseModal.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (state.mode !== 'paused') return;
+        state.mode = 'playing';
+        ui.pauseModal.classList.add('hidden');
+      }
+
+      function returnToMainMenu() {
+        state.mode = 'menu';
+        ui.usernameGateModal.classList.add('hidden');
+        ui.pauseModal.classList.add('hidden');
+        ui.gameOverModal.classList.add('hidden');
+        ui.hudLayer.classList.add('hidden');
+        ui.abilityBarContainer.classList.add('hidden');
+        ui.mainMenu.classList.remove('hidden');
+        setUsername(state.username, false);
+        syncHighScoreUI();
+      }
+
+      function endGame() {
+        state.mode = 'gameover';
+        sound.playGameOver();
+        const isNewRecord = saveHighScoreIfNeeded();
+        const pilotName = state.username || 'PİLOT';
+
+        ui.hudLayer.classList.add('hidden');
+        ui.abilityBarContainer.classList.add('hidden');
+        ui.gameOverModal.classList.remove('hidden');
+
+        ui.newRecordBadge.classList.toggle('hidden', !isNewRecord);
+        ui.finalScore.textContent = Math.floor(state.score).toLocaleString('tr-TR');
+        ui.finalMaxCombo.textContent = `x${state.maxCombo}`;
+        ui.finalWave.textContent = String(state.wave);
+
+        const comments = state.score >= 4500
+          ? `İnanılmaz! ${pilotName} bugün yeteneklerini konuşturdu!`
+          : state.score >= 1800
+          ? `Siber arenada sağlam iş çıkardın ${pilotName}!`
+          : `Refleksler ısındı ${pilotName}, bir tur daha tam gaz!`;
+        ui.gameOverComment.textContent = isNewRecord
+          ? `REKOR KIRILDI! ${pilotName} siber arenaya adını yazdırdı!`
+          : comments;
+      }
+
+      // ==================== HUD GÜNCELLEME ====================
+      function updateHud() {
+        ui.hudUsername.textContent = state.username || 'PİLOT';
+        ui.hudScore.textContent = Math.floor(state.score).toLocaleString('tr-TR');
+        ui.hudBest.textContent = Math.floor(Math.max(state.highScore, state.score)).toLocaleString('tr-TR');
+        ui.hudWave.textContent = String(state.wave);
+
+        if (state.combo > 1) {
+          ui.comboBadge.classList.remove('hidden');
+          ui.hudCombo.textContent = `x${state.combo}`;
+          const pct = Math.max(0, Math.min(100, (state.comboTimer / state.comboMaxTime) * 100));
+          ui.comboTimerBar.style.width = `${pct}%`;
+        } else {
+          ui.comboBadge.classList.add('hidden');
+        }
+
+        ui.heartsContainer.innerHTML = '';
+        const diffStart = DIFFICULTIES[state.difficulty].startingLives;
+        for (let i = 0; i < diffStart; i++) {
+          const active = i < state.lives;
+          const heart = document.createElement('span');
+          heart.className = `inline-block w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full transition-all ${
+            active
+              ? 'bg-gradient-to-tr from-rose-500 to-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.8)] scale-100'
+              : 'bg-slate-800 border border-slate-700 scale-75 opacity-45'
+          }`;
+          ui.heartsContainer.appendChild(heart);
+        }
+      }
+
+      function updateAbilityUI() {
+        const active = state.abilityActiveTimer > 0;
+        const pct = active
+          ? Math.round((state.abilityActiveTimer / state.abilityDuration) * 100)
+          : Math.round(state.abilityCharge);
+
+        ui.abilityPercentText.textContent = active ? 'AKTİF!' : `${pct}%`;
+        ui.abilityFillBar.style.width = `${pct}%`;
+
+        const isReady = state.abilityCharge >= 100 && !active;
+        ui.triggerAbilityBtn.disabled = !isReady;
+
+        if (isReady) {
+          ui.triggerAbilityBtn.className =
+            'btn-ability-ready px-3.5 sm:px-4 py-2.5 rounded-xl font-cyber text-xs sm:text-sm font-black tracking-wider transition cursor-pointer shrink-0';
+          ui.triggerAbilityBtn.textContent = '⚡ YETENEĞİ AÇ';
+        } else if (active) {
+          ui.triggerAbilityBtn.className =
+            'px-3.5 sm:px-4 py-2.5 rounded-xl font-cyber text-xs sm:text-sm font-black tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/60 shrink-0';
+          ui.triggerAbilityBtn.textContent = 'OVERDRIVE!';
+        } else {
+          ui.triggerAbilityBtn.className =
+            'px-3.5 sm:px-4 py-2.5 rounded-xl font-cyber text-xs sm:text-sm font-black tracking-wider bg-slate-800/90 text-slate-500 border border-slate-700 cursor-not-allowed shrink-0';
+          ui.triggerAbilityBtn.textContent = '[SPACE] AKTİF ET';
+        }
+      }
+
+      // ==================== GÜNCELLEME DÖNGÜSÜ ====================
+      function update(rawDt) {
+        const dt = Math.min(rawDt, 0.05);
+        state.elapsedTime += dt;
+
+        const gridSpeed = state.mode === 'playing'
+          ? (state.abilityActiveTimer > 0 ? 22 : 68 + state.wave * 5)
+          : 34;
+        state.gridOffset = (state.gridOffset + gridSpeed * dt) % 48;
+
+        for (const star of bgStars) {
+          star.y += star.speed * dt * (state.abilityActiveTimer > 0 ? 0.35 : 1);
+          if (star.y > state.height + 10) {
+            star.y = -10;
+            star.x = Math.random() * state.width;
+          }
+        }
+
+        if (state.shakeIntensity > 0) {
+          state.shakeIntensity = Math.max(0, state.shakeIntensity - 38 * dt);
+        }
+
+        if (state.mode !== 'playing') return;
+
+        if (state.hitstopTimer > 0) {
+          state.hitstopTimer -= dt;
+          return;
+        }
+
+        let timeScale = 1;
+        if (state.abilityActiveTimer > 0) {
+          state.abilityActiveTimer = Math.max(0, state.abilityActiveTimer - dt);
+          timeScale = 0.36;
+          updateAbilityUI();
+        }
+
+        if (state.dashCooldown > 0) {
+          state.dashCooldown = Math.max(0, state.dashCooldown - dt);
+        }
+        if (state.dashTimer > 0) {
+          state.dashTimer = Math.max(0, state.dashTimer - dt);
+        }
+
+        const firingRequested = (state.autoFire || state.manualFiring) && !state.overheated;
+        if (!firingRequested || state.abilityActiveTimer > 0) {
+          const coolRate = state.overheated ? 34 : 26;
+          state.weaponHeat = Math.max(0, state.weaponHeat - coolRate * dt);
+          if (state.overheated && state.weaponHeat <= 18) {
+            state.overheated = false;
+            addFloatingText('SİLAH SOĞUDU!', player.x, player.y - 30, '#34d399', 0.95);
+          }
+        }
+        updateHeatAndDashUI();
+
+        if (state.combo > 1) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = 1;
+            state.comboTimer = 0;
+          }
+          updateHud();
+        }
+
+        if (player.invulnTimer > 0) {
+          player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        }
+
+        let moveX = 0;
+        let moveY = 0;
+        if (state.keys.left) moveX -= 1;
+        if (state.keys.right) moveX += 1;
+        if (state.keys.up) moveY -= 1;
+        if (state.keys.down) moveY += 1;
+
+        if (state.dashTimer <= 0) {
+          if (moveX !== 0 || moveY !== 0) {
+            const len = Math.hypot(moveX, moveY);
+            moveX /= len;
+            moveY /= len;
+            player.vx = moveX * player.speed;
+            player.vy = moveY * player.speed;
+            player.angle = Math.atan2(moveY, moveX);
+          } else if (state.pointerActive) {
+            const dx = state.pointerX - player.x;
+            const dy = state.pointerY - player.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 6) {
+              const desiredSpeed = Math.min(player.speed * 1.15, dist * 9.5);
+              player.vx = (dx / dist) * desiredSpeed;
+              player.vy = (dy / dist) * desiredSpeed;
+              player.angle = Math.atan2(dy, dx);
+            } else {
+              player.vx *= 0.75;
+              player.vy *= 0.75;
+            }
+          } else {
+            player.vx *= Math.pow(0.001, dt);
+            player.vy *= Math.pow(0.001, dt);
+          }
+        }
+
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+
+        const pad = player.radius + 10;
+        player.x = Math.max(pad, Math.min(state.width - pad, player.x));
+        player.y = Math.max(pad, Math.min(state.height - pad, player.y));
+
+        player.trail.push({
+          x: player.x,
+          y: player.y,
+          alpha: state.dashTimer > 0 ? 0.85 : 0.55
+        });
+        if (player.trail.length > 14) {
+          player.trail.shift();
+        }
+        for (const t of player.trail) {
+          t.alpha *= Math.pow(0.04, dt);
+        }
+
+        state.autoFireTimer -= dt;
+        const fireInterval = state.abilityActiveTimer > 0 ? 0.14 : 0.23;
+        if (firingRequested && state.autoFireTimer <= 0) {
+          state.autoFireTimer = fireInterval;
+          fireAutoPulse();
+        }
+
+        state.shardTimer -= dt;
+        const diff = DIFFICULTIES[state.difficulty];
+        if (state.shardTimer <= 0 && shards.length < 9) {
+          state.shardTimer = diff.shardInterval;
+          spawnShard();
+        }
+
+        state.spawnTimer -= dt;
+        const waveSpawnFactor = Math.max(0.42, 1 - (state.wave - 1) * 0.06);
+        if (state.spawnTimer <= 0) {
+          state.spawnTimer = diff.spawnInterval * waveSpawnFactor;
+          spawnEnemy();
+        }
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+
+          if (
+            p.life <= 0 ||
+            p.x < -30 || p.x > state.width + 30 ||
+            p.y < -30 || p.y > state.height + 30
+          ) {
+            projectiles.splice(i, 1);
+            continue;
+          }
+
+          let hit = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (Math.hypot(p.x - e.x, p.y - e.y) <= p.radius + e.radius) {
+              spawnParticles(p.x, p.y, p.color, 6, 40, 150);
+              if (e.type === 'boss') {
+                damageBossEnemy(j, p.damage, false);
+              } else if (e.shieldHp > 0) {
+                e.shieldHp -= p.damage;
+                if (e.shieldHp <= 0) {
+                  addFloatingText('KALKAN KIRILDI!', e.x, e.y - 20, '#38bdf8', 0.9);
+                }
+              } else {
+                e.hp -= p.damage;
+                if (e.hp <= 0) {
+                  destroyEnemy(j, false);
+                }
+              }
+              hit = true;
+              break;
+            }
+          }
+          if (hit) {
+            projectiles.splice(i, 1);
+          }
+        }
+
+        for (let i = hazards.length - 1; i >= 0; i--) {
+          const h = hazards[i];
+          h.timer -= dt * timeScale;
+          h.pulse += dt * 10;
+
+          if (h.timer <= 0) {
+            spawnShockwave(h.x, h.y, '#ff007f', h.radius * 1.25);
+            spawnParticles(h.x, h.y, '#ff007f', 18, 70, 260);
+            addScreenShake(8);
+            if (Math.hypot(player.x - h.x, player.y - h.y) <= h.radius + player.radius * 0.65) {
+              damagePlayer();
+            }
+            hazards.splice(i, 1);
+          }
+        }
+
+        for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+          const ep = enemyProjectiles[i];
+          ep.x += ep.vx * dt * timeScale;
+          ep.y += ep.vy * dt * timeScale;
+          ep.life -= dt * timeScale;
+
+          if (
+            ep.life <= 0 ||
+            ep.x < -30 || ep.x > state.width + 30 ||
+            ep.y < -30 || ep.y > state.height + 30
+          ) {
+            enemyProjectiles.splice(i, 1);
+            continue;
+          }
+
+          if (Math.hypot(player.x - ep.x, player.y - ep.y) <= player.radius + ep.radius - 2) {
+            enemyProjectiles.splice(i, 1);
+            damagePlayer();
+          }
+        }
+
+        for (let i = shards.length - 1; i >= 0; i--) {
+          const s = shards[i];
+          s.pulse += dt * 6;
+          s.life -= dt;
+
+          const dx = player.x - s.x;
+          const dy = player.y - s.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (s.magnetized || dist < 115) {
+            const pullSpeed = s.magnetized ? 620 : 340;
+            if (dist > 1) {
+              s.x += (dx / dist) * pullSpeed * dt;
+              s.y += (dy / dist) * pullSpeed * dt;
+            }
+          }
+
+          if (dist <= player.radius + s.radius + 6) {
+            sound.playShardPickup(state.combo);
+            bumpCombo();
+            const chargeAmt = s.isSuper ? 34 : 18;
+            chargeAbility(chargeAmt);
+            addScore(s.isSuper ? 160 : 75, s.x, s.y, s.isSuper ? 'SÜPER ENERJİ!' : undefined);
+            spawnParticles(s.x, s.y, '#ffd000', s.isSuper ? 18 : 10, 50, 220);
+            shards.splice(i, 1);
+            continue;
+          }
+
+          if (s.life <= 0) {
+            shards.splice(i, 1);
+          }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.pulse += dt * 5;
+
+          if (e.stunTimer > 0) {
+            e.stunTimer -= dt;
+          } else {
+            const toPlayerAngle = Math.atan2(player.y - e.y, player.x - e.x);
+
+            if (e.type === 'flanker') {
+              const desired = toPlayerAngle + e.flankDir * 0.52;
+              let diffAngle = desired - e.angle;
+              while (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
+              while (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
+              e.angle += diffAngle * Math.min(1, dt * 4.5);
+            } else if (e.type === 'boss') {
+              let diffAngle = toPlayerAngle - e.angle;
+              while (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
+              while (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
+              e.angle += diffAngle * Math.min(1, dt * 1.8);
+
+              e.attackTimer -= dt * timeScale;
+              if (e.attackTimer <= 0) {
+                e.attackTimer = Math.max(1.1, 2.15 - state.wave * 0.06);
+                spawnTelegraphedHazard(player.x, player.y, 72, 1.0);
+                for (let s = -1; s <= 1; s++) {
+                  const a = toPlayerAngle + s * 0.28;
+                  const spd = 235 * diff.enemySpeedMult;
+                  enemyProjectiles.push({
+                    x: e.x + Math.cos(a) * (e.radius + 6),
+                    y: e.y + Math.sin(a) * (e.radius + 6),
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 6,
+                    life: 3.4
+                  });
+                }
+              }
+            } else if (e.type === 'elite') {
+              let diffAngle = toPlayerAngle - e.angle;
+              while (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
+              while (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
+              e.angle += diffAngle * Math.min(1, dt * 2.4);
+
+              e.attackTimer -= dt * timeScale;
+              if (e.attackTimer <= 0) {
+                e.attackTimer = 2.6;
+                spawnTelegraphedHazard(player.x, player.y, 58, 1.05);
+              }
+            } else {
+              let diffAngle = toPlayerAngle - e.angle;
+              while (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
+              while (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
+              e.angle += diffAngle * Math.min(1, dt * (e.type === 'swarmer' ? 4.8 : 3.4));
+            }
+
+            const curSpeed = e.speed * timeScale;
+            e.vx = Math.cos(e.angle) * curSpeed;
+            e.vy = Math.sin(e.angle) * curSpeed;
+            e.x += e.vx * dt;
+            e.y += e.vy * dt;
+          }
+
+          const distToPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+          if (distToPlayer <= player.radius + e.radius - 3) {
+            if (state.abilityActiveTimer > 0) {
+              if (e.type === 'boss') {
+                damageBossEnemy(i, 4, true);
+              } else {
+                destroyEnemy(i, true);
+              }
+            } else if (state.dashTimer > 0) {
+              if (e.type !== 'boss') {
+                e.stunTimer = 0.8;
+              }
+            } else {
+              damagePlayer();
+              if (e.type !== 'boss') {
+                enemies.splice(i, 1);
+              }
+            }
+            continue;
+          }
+
+          const margin = 160;
+          if (
+            e.x < -margin || e.x > state.width + margin ||
+            e.y < -margin || e.y > state.height + margin
+          ) {
+            enemies.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= Math.pow(0.08, dt);
+          pt.vy *= Math.pow(0.08, dt);
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            particles.splice(i, 1);
+          }
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life -= dt;
+          const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+          sw.radius = 12 + (sw.maxRadius - 12) * (1 - Math.pow(1 - progress, 3));
+          sw.alpha = (1 - progress) * 0.85;
+          if (sw.life <= 0) {
+            shockwaves.splice(i, 1);
+          }
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.vy *= Math.pow(0.25, dt);
+          ft.life -= dt;
+          ft.alpha = Math.max(0, ft.life / ft.maxLife);
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+          }
+        }
+      }
+
+      // ==================== ÇİZİM DÖNGÜSÜ ====================
+      function render() {
+        ctx.save();
+
+        if (state.shakeIntensity > 0.2) {
+          const sx = (Math.random() - 0.5) * state.shakeIntensity * 1.4;
+          const sy = (Math.random() - 0.5) * state.shakeIntensity * 1.4;
+          ctx.translate(sx, sy);
+        }
+
+        const bgGrad = ctx.createRadialGradient(
+          state.width * 0.5,
+          state.height * 0.45,
+          40,
+          state.width * 0.5,
+          state.height * 0.5,
+          Math.max(state.width, state.height) * 0.75
+        );
+        if (state.abilityActiveTimer > 0) {
+          bgGrad.addColorStop(0, '#1e1035');
+          bgGrad.addColorStop(0.55, '#0b0c24');
+          bgGrad.addColorStop(1, '#04050d');
+        } else {
+          bgGrad.addColorStop(0, '#0d1633');
+          bgGrad.addColorStop(0.55, '#070b1c');
+          bgGrad.addColorStop(1, '#04060e');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        const cellSize = 48;
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = state.abilityActiveTimer > 0
+          ? 'rgba(255, 208, 0, 0.09)'
+          : 'rgba(0, 245, 255, 0.065)';
+
+        ctx.beginPath();
+        for (let x = (state.gridOffset % cellSize) - cellSize; x < state.width + cellSize; x += cellSize) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, state.height);
+        }
+        for (let y = (state.gridOffset % cellSize) - cellSize; y < state.height + cellSize; y += cellSize) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(state.width, y);
+        }
+        ctx.stroke();
+
+        for (const star of bgStars) {
+          ctx.globalAlpha = star.alpha;
+          ctx.fillStyle = star.color;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const sw of shockwaves) {
+          ctx.save();
+          ctx.globalAlpha = sw.alpha;
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 4;
+          ctx.shadowColor = sw.color;
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const h of hazards) {
+          const progress = 1 - Math.max(0, h.timer / h.maxTimer);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 0, 127, 0.85)';
+          ctx.fillStyle = `rgba(255, 0, 127, ${0.08 + progress * 0.22})`;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(255, 208, 0, 0.24)';
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.radius * progress, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ep of enemyProjectiles) {
+          ctx.save();
+          ctx.shadowColor = '#ff007f';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = '#ff4d94';
+          ctx.beginPath();
+          ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const s of shards) {
+          const glowR = s.radius + Math.sin(s.pulse) * 2.5;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.pulse * 0.35);
+
+          ctx.shadowColor = s.isSuper ? '#ff007f' : '#ffd000';
+          ctx.shadowBlur = 16;
+
+          const grad = ctx.createLinearGradient(-s.radius, -s.radius, s.radius, s.radius);
+          if (s.isSuper) {
+            grad.addColorStop(0, '#ffd000');
+            grad.addColorStop(1, '#ff007f');
+          } else {
+            grad.addColorStop(0, '#fff078');
+            grad.addColorStop(1, '#f59e0b');
+          }
+          ctx.fillStyle = grad;
+
+          ctx.beginPath();
+          ctx.moveTo(0, -glowR);
+          ctx.lineTo(glowR * 0.85, 0);
+          ctx.lineTo(0, glowR);
+          ctx.lineTo(-glowR * 0.85, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, s.radius * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const p of projectiles) {
+          ctx.save();
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const e of enemies) {
+          ctx.save();
+          ctx.translate(e.x, e.y);
+
+          if (e.stunTimer > 0) {
+            ctx.strokeStyle = '#00f5ff';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, e.radius + 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          if (e.type === 'drone') {
+            ctx.rotate(e.angle);
+            ctx.shadowColor = '#fb7185';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = '#1f0d1d';
+            ctx.strokeStyle = '#fb7185';
+            ctx.lineWidth = 2.4;
+
+            ctx.beginPath();
+            ctx.moveTo(e.radius + 4, 0);
+            ctx.lineTo(-e.radius * 0.75, -e.radius * 0.85);
+            ctx.lineTo(-e.radius * 0.35, 0);
+            ctx.lineTo(-e.radius * 0.75, e.radius * 0.85);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (e.type === 'boss') {
+            const bPulse = e.radius + Math.sin(e.pulse * 1.4) * 3.5;
+            ctx.shadowColor = '#ff007f';
+            ctx.shadowBlur = 24;
+            ctx.fillStyle = 'rgba(42, 8, 48, 0.85)';
+            ctx.strokeStyle = e.shieldHp > 0 ? '#38bdf8' : '#ff007f';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, bPulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            const hpRatio = Math.max(0, e.hp / e.maxHp);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(-34, -e.radius - 16, 68, 7);
+            ctx.fillStyle = '#ff007f';
+            ctx.fillRect(-34, -e.radius - 16, 68 * hpRatio, 7);
+
+            ctx.fillStyle = '#ffd000';
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const rPulse = e.radius + Math.sin(e.pulse) * 2.5;
+            ctx.shadowColor = e.shieldHp > 0 ? '#38bdf8' : '#a855f7';
+            ctx.shadowBlur = 18;
+            ctx.fillStyle = 'rgba(59, 7, 100, 0.55)';
+            ctx.strokeStyle = e.shieldHp > 0 ? '#38bdf8' : '#c084fc';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, rPulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f3e8ff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        if (state.mode === 'playing' || state.mode === 'paused') {
+          for (let i = 0; i < player.trail.length; i++) {
+            const t = player.trail[i];
+            ctx.save();
+            ctx.globalAlpha = t.alpha * 0.55;
+            ctx.fillStyle = state.abilityActiveTimer > 0 ? '#ffd000' : '#00f5ff';
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, player.radius * ((i + 1) / player.trail.length) * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const blinkHide =
+            player.invulnTimer > 0 &&
+            Math.floor(player.invulnTimer * 18) % 2 === 0;
+
+          if (!blinkHide) {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            if (state.abilityActiveTimer > 0) {
+              ctx.strokeStyle = '#ffd000';
+              ctx.lineWidth = 3;
+              ctx.shadowColor = '#ffd000';
+              ctx.shadowBlur = 22;
+              ctx.beginPath();
+              ctx.arc(0, 0, player.radius + 10 + Math.sin(state.elapsedTime * 16) * 3, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            ctx.rotate(player.angle);
+            const mainColor = state.abilityActiveTimer > 0 ? '#ffd000' : '#00f5ff';
+            ctx.shadowColor = mainColor;
+            ctx.shadowBlur = 20;
+
+            ctx.fillStyle = '#091326';
+            ctx.strokeStyle = mainColor;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(player.radius + 7, 0);
+            ctx.lineTo(-player.radius * 0.85, -player.radius * 0.82);
+            ctx.lineTo(-player.radius * 0.42, 0);
+            ctx.lineTo(-player.radius * 0.85, player.radius * 0.82);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = state.abilityActiveTimer > 0 ? '#ff007f' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(1, 0, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+          }
+        }
+
+        for (const pt of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = ft.alpha;
+          ctx.font = `900 ${Math.round(16 * ft.scale)}px Orbitron, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.shadowColor = ft.color;
+          ctx.shadowBlur = 12;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // ==================== ANA ANIMASYON DÖNGÜSÜ ====================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+
+        update(dt);
+        render();
+
+        requestAnimationFrame(loop);
+      }
+
+      // ==================== OLAY DİNLEYİCİLERİ ====================
+      function bindEvents() {
+        window.addEventListener('resize', handleResize);
+
+        // Kullanıcı adı girişi, rastgele buton ve onay butonları
+        if (ui.usernameInput) {
+          ui.usernameInput.addEventListener('input', () => {
+            setUsername(ui.usernameInput.value, true);
+          });
+
+          ui.usernameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && ui.usernameGateModal && !ui.usernameGateModal.classList.contains('hidden')) {
+              e.preventDefault();
+              sound.playClick();
+              confirmUsernameAndShowMenu();
+            }
+          });
+        }
+
+        if (ui.randomNameBtn) {
+          ui.randomNameBtn.addEventListener('click', () => {
+            sound.playClick();
+            pickRandomUsername();
+          });
+        }
+
+        if (ui.confirmUsernameBtn) {
+          ui.confirmUsernameBtn.addEventListener('click', () => {
+            sound.playClick();
+            confirmUsernameAndShowMenu();
+          });
+        }
+
+        if (ui.changeUsernameBtn) {
+          ui.changeUsernameBtn.addEventListener('click', () => {
+            sound.playClick();
+            openUsernameGate();
+          });
+        }
+
+        // Zorluk butonları
+        ui.diffButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sound.playClick();
+            selectDifficulty(btn.dataset.diff);
+          });
+        });
+
+        // Menü & Mod butonları
+        if (ui.startGameBtn) {
+          ui.startGameBtn.addEventListener('click', () => {
+            sound.playClick();
+            startGame();
+          });
+        }
+
+        if (ui.pauseBtn) {
+          ui.pauseBtn.addEventListener('click', () => {
+            sound.playClick();
+            pauseGame();
+          });
+        }
+
+        if (ui.resumeGameBtn) {
+          ui.resumeGameBtn.addEventListener('click', () => {
+            sound.playClick();
+            resumeGame();
+          });
+        }
+
+        if (ui.restartFromPauseBtn) {
+          ui.restartFromPauseBtn.addEventListener('click', () => {
+            sound.playClick();
+            startGame();
+          });
+        }
+
+        if (ui.mainMenuFromPauseBtn) {
+          ui.mainMenuFromPauseBtn.addEventListener('click', () => {
+            sound.playClick();
+            returnToMainMenu();
+          });
+        }
+
+        if (ui.playAgainBtn) {
+          ui.playAgainBtn.addEventListener('click', () => {
+            sound.playClick();
+            startGame();
+          });
+        }
+
+        if (ui.backToMenuBtn) {
+          ui.backToMenuBtn.addEventListener('click', () => {
+            sound.playClick();
+            returnToMainMenu();
+          });
+        }
+
+        if (ui.triggerAbilityBtn) {
+          ui.triggerAbilityBtn.addEventListener('click', () => {
+            activateOverdriveAbility();
+          });
+        }
+
+        if (ui.autoFireToggleBtn) {
+          ui.autoFireToggleBtn.addEventListener('click', () => {
+            state.autoFire = !state.autoFire;
+            sound.playClick();
+            syncAutoFireUI();
+          });
+        }
+
+        if (ui.dashBtn) {
+          ui.dashBtn.addEventListener('click', () => {
+            triggerDash();
+          });
+        }
+
+        // Ses aç/kapat
+        const handleSoundToggle = () => {
+          sound.toggleMute();
+          syncSoundUI();
+        };
+        if (ui.menuSoundBtn) {
+          ui.menuSoundBtn.addEventListener('click', handleSoundToggle);
+        }
+        if (ui.hudSoundBtn) {
+          ui.hudSoundBtn.addEventListener('click', handleSoundToggle);
+        }
+
+        // Klavye kontrolleri
+        window.addEventListener('keydown', (e) => {
+          if (state.mode === 'menu' && document.activeElement === ui.usernameInput) {
+            return;
+          }
+
+          const code = e.code;
+          if (code === 'ArrowUp' || code === 'KeyW') {
+            state.keys.up = true;
+            state.pointerActive = false;
+          } else if (code === 'ArrowDown' || code === 'KeyS') {
+            state.keys.down = true;
+            state.pointerActive = false;
+          } else if (code === 'ArrowLeft' || code === 'KeyA') {
+            state.keys.left = true;
+            state.pointerActive = false;
+          } else if (code === 'ArrowRight' || code === 'KeyD') {
+            state.keys.right = true;
+            state.pointerActive = false;
+          } else if (code === 'ShiftLeft' || code === 'ShiftRight') {
+            if (state.mode === 'playing') {
+              e.preventDefault();
+              triggerDash();
+            }
+          } else if (code === 'Space') {
+            if (state.mode === 'playing') {
+              e.preventDefault();
+              activateOverdriveAbility();
+            }
+          } else if (code === 'Escape' || code === 'KeyP') {
+            if (state.mode === 'playing') {
+              pauseGame();
+            } else if (state.mode === 'paused') {
+              resumeGame();
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const code = e.code;
+          if (code === 'ArrowUp' || code === 'KeyW') state.keys.up = false;
+          else if (code === 'ArrowDown' || code === 'KeyS') state.keys.down = false;
+          else if (code === 'ArrowLeft' || code === 'KeyA') state.keys.left = false;
+          else if (code === 'ArrowRight' || code === 'KeyD') state.keys.right = false;
+        });
+
+        // Fare ve dokunmatik hareket kontrolü
+        canvas.addEventListener('pointerdown', (e) => {
+          if (state.mode !== 'playing') return;
+          state.pointerActive = true;
+          state.pointerX = e.clientX;
+          state.pointerY = e.clientY;
+          if (e.button === 0) {
+            state.manualFiring = true;
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (state.mode !== 'playing') return;
+          if (state.pointerActive || e.pointerType === 'mouse') {
+            state.pointerActive = true;
+            state.pointerX = e.clientX;
+            state.pointerY = e.clientY;
+          }
+        });
+
+        window.addEventListener('pointerup', (e) => {
+          if (e.button === 0) {
+            state.manualFiring = false;
+          }
+          if (e.pointerType !== 'mouse') {
+            state.pointerActive = false;
+          }
+        });
+      }
+
+      // ==================== İLK ÇALIŞTIRMA ====================
+      loadSavedUsername();
+      loadHighScore();
+      syncSoundUI();
+      syncAutoFireUI();
+      selectDifficulty('pro');
+      handleResize();
+      bindEvents();
+      openUsernameGate();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
