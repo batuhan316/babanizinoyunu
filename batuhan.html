@@ -437,6 +437,12 @@
   </div>
 
   <script>
+      // Özel karakter görselleri
+      const playerSprite = new Image();
+      playerSprite.src = './player.png';
+      const enemySprite = new Image();
+      enemySprite.src = './enemy.png';
+
     /**
      * CYBER OVERDRIVE
      * Tamamen kendi kendine yeten tek dosyalı neon siber-arcade aksiyon oyunu.
@@ -2244,7 +2250,20 @@
             ctx.setLineDash([]);
           }
 
-          if (e.type === 'drone') {
+          if (e.type !== 'boss') {
+            if (enemySprite.complete && enemySprite.naturalWidth > 0) {
+              const enemySize = e.radius * 3.2;
+              ctx.drawImage(enemySprite, -enemySize / 2, -enemySize / 2, enemySize, enemySize);
+            } else {
+              ctx.fillStyle = '#7c3aed';
+              ctx.strokeStyle = '#e879f9';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          } else if (e.type === 'drone') {
             ctx.rotate(e.angle);
             ctx.shadowColor = '#fb7185';
             ctx.shadowBlur = 14;
@@ -2322,6 +2341,23 @@
           if (!blinkHide) {
             ctx.save();
             ctx.translate(player.x, player.y);
+
+            if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+              const spriteSize = player.radius * 3.5;
+              ctx.save();
+              ctx.shadowColor = state.abilityActiveTimer > 0 ? '#ffd000' : '#00f5ff';
+              ctx.shadowBlur = 16;
+              ctx.drawImage(playerSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+              ctx.restore();
+            } else {
+              ctx.fillStyle = '#091326';
+              ctx.strokeStyle = '#00f5ff';
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
 
             if (state.abilityActiveTimer > 0) {
               ctx.strokeStyle = '#ffd000';
