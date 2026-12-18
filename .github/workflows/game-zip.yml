@@ -1,0 +1,22 @@
+name: Package Game ZIP
+on:
+  push:
+    paths:
+      - ".github/workflows/game-zip.yml"
+  workflow_dispatch:
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package only game files
+        run: |
+          mkdir game-package
+          cp batuhan.html player.png enemy.png game-package/
+          cd game-package
+          zip -r ../BATUHAN-OYUN.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BATUHAN-OYUN
+          path: BATUHAN-OYUN.zip
+          retention-days: 7
