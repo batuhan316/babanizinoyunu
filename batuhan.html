@@ -1438,6 +1438,42 @@
         sound.playLaserPulse();
       }
 
+      // ==================== RASTGELE TÜRKÇE KARAKTER SESLERİ ====================
+      const funnyKillLines = [
+        'Adam kesince!',
+        'Divalar yemek yapmaz!',
+        'Ben ampülüm, lülülü!',
+        'Divalar oyun oynar!',
+        'Senin kütük nere?',
+        'Kongo, Demokratik Kongo!',
+        'Sucuk sucuk sucuk!',
+        'Kanımız donduuuuu!',
+        'Otobüs şoförü!'
+      ];
+      let lastFunnyVoiceAt = 0;
+
+      function speakRandomKillLine() {
+        if (sound.muted || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+
+        const now = Date.now();
+        if (now - lastFunnyVoiceAt < 2600) return;
+        lastFunnyVoiceAt = now;
+
+        const line = funnyKillLines[Math.floor(Math.random() * funnyKillLines.length)];
+        const utterance = new SpeechSynthesisUtterance(line);
+        utterance.lang = 'tr-TR';
+        utterance.rate = 0.92 + Math.random() * 0.18;
+        utterance.pitch = 0.85 + Math.random() * 0.35;
+        utterance.volume = 1;
+
+        const voices = window.speechSynthesis.getVoices();
+        const turkishVoice = voices.find((voice) => voice.lang && voice.lang.toLowerCase().startsWith('tr'));
+        if (turkishVoice) utterance.voice = turkishVoice;
+
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      }
+
       function damageBossEnemy(index, dmg, fromAbility = false) {
         const b = enemies[index];
         if (!b) return;
@@ -1462,6 +1498,7 @@
         const e = enemies[index];
         if (!e) return;
 
+        speakRandomKillLine();
         const isBoss = e.type === 'boss';
         const color =
           isBoss ? '#ff007f' :
